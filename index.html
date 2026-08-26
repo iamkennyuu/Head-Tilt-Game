@@ -1,0 +1,1161 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0"/>
+  <title>Head Tilt Game</title>
+  
+  <!-- Load MediaPipe Libraries -->
+  <script src="https://cdn.jsdelivr.net/npm/@mediapipe/camera_utils/camera_utils.js" crossorigin="anonymous"></script>
+  <script src="https://cdn.jsdelivr.net/npm/@mediapipe/face_mesh/face_mesh.js" crossorigin="anonymous"></script>
+
+  <style>
+    @import url('https://fonts.googleapis.com/css2?family=Fredoka:wght@500;700&display=swap');
+
+    /* --- Theme 1: Default (Playful Yellow & Gold) --- */
+    body.theme-default {
+      --bg: #ffeaa7;
+      --bg-pattern-color: #fdcb6e;
+      --primary: #ff6b81;
+      --left-color: #ff4757;
+      --right-color: #1e90ff;
+      --success: #2ed573;
+      --error: #ff4757;
+      --panel-bg: #ffffff;
+      --text-color: #2d3436;
+      --card-shadow: #fdcb6e;
+    }
+
+    /* --- Theme 2: Dark Theme --- */
+    body.theme-dark {
+      --bg: #121212;
+      --bg-pattern-color: #2a2a2a;
+      --primary: #bb86fc;
+      --left-color: #ff5252;
+      --right-color: #448aff;
+      --success: #00e676;
+      --error: #ff5252;
+      --panel-bg: #1e1e1e;
+      --text-color: #f5f6fa;
+      --card-shadow: #000000;
+    }
+
+    /* --- Theme 3: Light Theme --- */
+    body.theme-light {
+      --bg: #f8f9fa;
+      --bg-pattern-color: #e9ecef;
+      --primary: #0d6efd;
+      --left-color: #dc3545;
+      --right-color: #0d6efd;
+      --success: #198754;
+      --error: #dc3545;
+      --panel-bg: #ffffff;
+      --text-color: #212529;
+      --card-shadow: #ced4da;
+    }
+
+    * {
+      box-sizing: border-box;
+      margin: 0;
+      padding: 0;
+      font-family: 'Fredoka', cursive, system-ui, sans-serif;
+    }
+
+    body {
+      background-color: var(--bg);
+      background-image: radial-gradient(var(--bg-pattern-color) 2px, transparent 2px);
+      background-size: 24px 24px;
+      color: var(--text-color);
+      min-height: 100vh;
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      justify-content: center;
+      padding: 16px;
+      overflow-x: hidden;
+      transition: background-color 0.3s ease, color 0.3s ease;
+    }
+
+    .container {
+      width: 100%;
+      max-width: 1200px;
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      gap: 16px;
+    }
+
+    .header {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      width: 100%;
+      font-size: 1.4rem;
+      font-weight: 700;
+      background: var(--panel-bg);
+      color: var(--text-color);
+      padding: 12px 28px;
+      border-radius: 20px;
+      box-shadow: 0 8px 0px var(--card-shadow);
+      transition: background-color 0.3s ease;
+    }
+
+    .question-box {
+      background: var(--panel-bg);
+      width: 100%;
+      text-align: center;
+      padding: 16px 24px;
+      border-radius: 24px;
+      font-size: 1.8rem;
+      font-weight: 700;
+      color: var(--text-color);
+      min-height: 110px;
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      justify-content: center;
+      gap: 10px;
+      box-shadow: 0 10px 0px var(--card-shadow);
+      border: 4px solid var(--bg);
+      transition: background-color 0.3s ease;
+    }
+
+    .question-img {
+      max-height: 220px;
+      max-width: 100%;
+      object-fit: contain;
+      border-radius: 12px;
+    }
+
+    .game-area {
+      position: relative;
+      width: 100%;
+      height: 290px;
+      display: grid;
+      grid-template-columns: 1fr 340px 1fr;
+      gap: 24px;
+      align-items: center;
+    }
+
+    .webcam-container {
+      width: 100%;
+      height: 280px;
+      border-radius: 24px;
+      overflow: hidden;
+      border: 6px solid var(--panel-bg);
+      box-shadow: 0 10px 0px var(--card-shadow);
+      background: #000;
+      position: relative;
+    }
+
+    video {
+      width: 100%;
+      height: 100%;
+      object-fit: cover;
+      transform: scaleX(-1);
+    }
+
+    .option-card {
+      height: 100%;
+      border-radius: 28px;
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      justify-content: center;
+      padding: 16px;
+      text-align: center;
+      font-size: 2.2rem;
+      font-weight: 700;
+      transition: transform 0.2s, box-shadow 0.2s, background-color 0.3s;
+      position: relative;
+      background: var(--panel-bg);
+      border: 6px solid transparent;
+      box-shadow: 0 12px 0px rgba(0,0,0,0.06);
+      gap: 10px;
+    }
+
+    .option-card img {
+      max-width: 90%;
+      max-height: 140px;
+      object-fit: contain;
+      border-radius: 16px;
+    }
+
+    .option-left {
+      border-color: var(--left-color);
+      color: var(--left-color);
+    }
+
+    .option-right {
+      border-color: var(--right-color);
+      color: var(--right-color);
+    }
+
+    .option-card.active {
+      transform: translateY(-8px) scale(1.02);
+    }
+
+    .option-left.active {
+      box-shadow: 0 16px 0px var(--left-color);
+    }
+
+    .option-right.active {
+      box-shadow: 0 16px 0px var(--right-color);
+    }
+
+    .progress-bar {
+      position: absolute;
+      bottom: 0;
+      left: 0;
+      height: 14px;
+      background: var(--success);
+      width: 0%;
+      transition: width 0.1s linear;
+      border-radius: 0 0 20px 20px;
+    }
+
+    .indicator {
+      position: absolute;
+      top: 10px;
+      font-size: 0.9rem;
+      text-transform: uppercase;
+      letter-spacing: 1px;
+      font-weight: 700;
+    }
+
+    .feedback {
+      position: absolute;
+      top: 50%;
+      left: 50%;
+      transform: translate(-50%, -50%);
+      font-size: 3.5rem;
+      font-weight: 900;
+      z-index: 20;
+      pointer-events: none;
+      opacity: 0;
+      transition: opacity 0.3s, transform 0.3s;
+      text-shadow: 0 6px 0px #fff;
+    }
+
+    .feedback.show {
+      opacity: 1;
+      transform: translate(-50%, -50%) scale(1.2);
+    }
+
+    .feedback.correct { color: var(--success); }
+    .feedback.wrong { color: var(--error); }
+
+    .start-screen, .end-screen {
+      position: absolute;
+      inset: 0;
+      background: var(--bg);
+      background-image: radial-gradient(var(--bg-pattern-color) 2px, transparent 2px);
+      background-size: 24px 24px;
+      z-index: 30;
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      justify-content: center;
+      gap: 20px;
+      text-align: center;
+      padding: 20px;
+      transition: background-color 0.3s ease;
+    }
+
+    .start-card {
+      background: var(--panel-bg);
+      color: var(--text-color);
+      padding: 40px;
+      border-radius: 32px;
+      box-shadow: 0 12px 0px var(--card-shadow);
+      display: flex;
+      flex-direction: column;
+      gap: 20px;
+      align-items: center;
+      max-width: 500px;
+      width: 100%;
+      transition: background-color 0.3s ease;
+    }
+
+    .author-subtitle {
+      font-size: 1.2rem;
+      font-weight: 700;
+      color: var(--primary);
+      margin-top: -12px;
+    }
+
+    .button-group {
+      display: flex;
+      gap: 15px;
+      flex-wrap: wrap;
+      justify-content: center;
+      width: 100%;
+    }
+
+    .btn {
+      background: var(--primary);
+      color: #fff;
+      border: none;
+      padding: 14px 28px;
+      font-size: 1.2rem;
+      font-weight: 700;
+      border-radius: 16px;
+      cursor: pointer;
+      box-shadow: 0 6px 0px rgba(0,0,0,0.2);
+      transition: transform 0.1s, box-shadow 0.1s;
+    }
+
+    .btn:active {
+      transform: translateY(4px);
+      box-shadow: 0 2px 0px rgba(0,0,0,0.2);
+    }
+
+    .btn-secondary {
+      background: #74b9ff;
+      box-shadow: 0 6px 0px #0984e3;
+    }
+
+    .btn-secondary:active {
+      box-shadow: 0 2px 0px #0984e3;
+    }
+
+    .btn-accent {
+      background: #2ed573;
+      box-shadow: 0 6px 0px #26af5f;
+    }
+
+    .btn-accent:active {
+      box-shadow: 0 2px 0px #26af5f;
+    }
+
+    .btn-danger {
+      background: var(--error);
+      box-shadow: 0 4px 0px rgba(0,0,0,0.2);
+      padding: 6px 12px;
+      font-size: 0.9rem;
+    }
+
+    .btn-settings {
+      background: var(--bg);
+      color: var(--text-color);
+      border: 2px solid var(--card-shadow);
+      padding: 8px 16px;
+      font-size: 1rem;
+      box-shadow: 0 4px 0px var(--card-shadow);
+    }
+
+    /* --- Teacher Settings Modal --- */
+    .modal-overlay {
+      position: fixed;
+      inset: 0;
+      background: rgba(0, 0, 0, 0.6);
+      backdrop-filter: blur(4px);
+      z-index: 50;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      padding: 20px;
+    }
+
+    .modal {
+      background: #ffffff;
+      color: #2d3436;
+      width: 100%;
+      max-width: 1100px;
+      max-height: 90vh;
+      border-radius: 28px;
+      padding: 28px;
+      overflow-y: auto;
+      display: flex;
+      flex-direction: column;
+      gap: 20px;
+      box-shadow: 0 20px 0px rgba(0,0,0,0.2);
+    }
+
+    .modal-header {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      border-bottom: 3px solid #dfe4ea;
+      padding-bottom: 12px;
+    }
+
+    .settings-section {
+      display: flex;
+      flex-direction: column;
+      gap: 12px;
+    }
+
+    .settings-section h3 {
+      font-size: 1.1rem;
+      color: #0984e3;
+      text-transform: uppercase;
+      letter-spacing: 0.5px;
+    }
+
+    .file-actions-bar {
+      display: flex;
+      gap: 12px;
+      background: #f1f2f6;
+      padding: 14px;
+      border-radius: 16px;
+      align-items: center;
+      justify-content: space-between;
+      flex-wrap: wrap;
+    }
+
+    .form-grid {
+      display: grid;
+      grid-template-columns: repeat(auto-fit, minmax(220px, 1fr));
+      gap: 15px;
+    }
+
+    .form-group {
+      display: flex;
+      flex-direction: column;
+      gap: 6px;
+    }
+
+    .form-group label {
+      font-size: 0.95rem;
+      color: #2d3436;
+      font-weight: 700;
+    }
+
+    .form-group input, .form-group select {
+      background: #f1f2f6;
+      border: 2px solid #dfe4ea;
+      color: #2d3436;
+      padding: 10px;
+      border-radius: 12px;
+      font-size: 1rem;
+      font-weight: 700;
+    }
+
+    .q-table {
+      width: 100%;
+      border-collapse: collapse;
+      margin-top: 8px;
+    }
+
+    .q-table th, .q-table td {
+      border: 2px solid #dfe4ea;
+      padding: 8px;
+      text-align: left;
+      vertical-align: top;
+    }
+
+    .q-table th {
+      background: #f1f2f6;
+      color: #2d3436;
+      font-size: 0.85rem;
+    }
+
+    .q-table input[type="text"], .q-table select {
+      width: 100%;
+      background: #f1f2f6;
+      border: 2px solid #dfe4ea;
+      color: #2d3436;
+      padding: 6px 8px;
+      border-radius: 8px;
+      font-weight: 700;
+      font-size: 0.85rem;
+      margin-bottom: 4px;
+    }
+
+    .q-table input[type="file"] {
+      font-size: 0.75rem;
+      margin-top: 2px;
+      margin-bottom: 6px;
+      width: 100%;
+    }
+
+    .q-table label {
+      font-size: 0.75rem;
+      color: #636e72;
+      font-weight: bold;
+    }
+
+    .img-preview {
+      max-height: 40px;
+      max-width: 60px;
+      border-radius: 4px;
+      display: block;
+      margin-top: 4px;
+      border: 1px solid #dfe4ea;
+    }
+
+    .hidden { display: none !important; }
+  </style>
+</head>
+<body class="theme-default">
+
+  <div class="container">
+    <div class="header">
+      <div id="score">⭐ Score: 0</div>
+      <button class="btn btn-settings" id="open-settings-game">⚙️ Teacher Settings</button>
+      <div id="question-count">Question 1/5</div>
+    </div>
+
+    <div class="question-box" id="question-box">
+      <span id="question-text">Loading game...</span>
+      <img id="question-img" class="question-img hidden" src="" alt="Question Image" />
+    </div>
+
+    <div class="game-area">
+      <!-- Left Choice -->
+      <div class="option-card option-left" id="card-left">
+        <span class="indicator">👈 Tilt Right</span>
+        <img id="img-left" class="hidden" src="" alt="Left Option Image" />
+        <span id="text-left">Option A</span>
+        <div class="progress-bar" id="progress-left"></div>
+      </div>
+
+      <!-- Center Webcam Preview -->
+      <div class="webcam-container">
+        <video id="webcam" autoplay playsinline muted></video>
+      </div>
+
+      <!-- Right Choice -->
+      <div class="option-card option-right" id="card-right">
+        <span class="indicator">Tilt Left 👉</span>
+        <img id="img-right" class="hidden" src="" alt="Right Option Image" />
+        <span id="text-right">Option B</span>
+        <div class="progress-bar" id="progress-right"></div>
+      </div>
+
+      <div class="feedback" id="feedback"></div>
+    </div>
+  </div>
+
+  <!-- Start Overlay -->
+  <div class="start-screen" id="start-screen">
+    <div class="start-card">
+      <h1 style="color: var(--primary); font-size: 2.5rem;">Head Tilt Game! 🥳</h1>
+      <div class="author-subtitle">by Teacher Ken</div>
+      <p style="font-size: 1.2rem;">Tilt your head <b>RIGHT</b> to pick the Left answer, or <b>LEFT</b> to pick the Right answer!</p>
+      <p style="opacity: 0.8;"><small>Ensure your camera is turned on and your face is visible.</small></p>
+      
+      <div class="button-group">
+        <button class="btn" id="start-btn">Play Now! 🚀</button>
+        <button class="btn btn-secondary" id="open-settings-start">⚙️ Settings</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- End Overlay -->
+  <div class="end-screen hidden" id="end-screen">
+    <div class="start-card">
+      <h1 style="color: var(--primary); font-size: 2.5rem;">Yay! Quiz Finished! 🎉</h1>
+      <p id="final-score" style="font-size: 1.6rem; font-weight: 700;"></p>
+      <div class="button-group">
+        <button class="btn" onclick="restartGame()">Play Again 🔄</button>
+        <button class="btn btn-secondary" id="open-settings-end">⚙️ Settings</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- Teacher Settings Modal -->
+  <div class="modal-overlay hidden" id="settings-modal">
+    <div class="modal">
+      <div class="modal-header">
+        <h2>⚙️ Teacher Settings</h2>
+        <button class="btn btn-secondary" id="close-settings">Save & Close</button>
+      </div>
+
+      <!-- Theme Selector Section -->
+      <div class="settings-section">
+        <h3>🎨 Visual Theme</h3>
+        <div class="form-group">
+          <label for="theme-select-input">Select Theme:</label>
+          <select id="theme-select-input">
+            <option value="theme-default">1. Default Theme 🟡</option>
+            <option value="theme-dark">2. Dark Theme 🌙</option>
+            <option value="theme-light">3. Light Theme ☀️</option>
+          </select>
+        </div>
+      </div>
+
+      <!-- Export / Import Section -->
+      <div class="settings-section">
+        <h3>Save & Load Quiz Files</h3>
+        <div class="file-actions-bar">
+          <div>
+            <strong>Save or Share Quiz:</strong> Export your customized quiz file to use on another device or save for later.
+          </div>
+          <div style="display: flex; gap: 8px;">
+            <button class="btn btn-accent" style="padding: 8px 16px; font-size: 0.95rem;" id="export-btn">💾 Export Game (.json)</button>
+            <button class="btn btn-secondary" style="padding: 8px 16px; font-size: 0.95rem;" id="import-btn-trigger">📂 Import Game (.json)</button>
+            <input type="file" id="import-file-input" accept=".json" class="hidden">
+          </div>
+        </div>
+      </div>
+
+      <!-- General & Scoring Settings -->
+      <div class="settings-section">
+        <h3>Game & Scoring Parameters</h3>
+        <div class="form-grid">
+          <div class="form-group">
+            <label for="hold-time-input">Hold Duration (seconds):</label>
+            <input type="number" id="hold-time-input" step="0.1" min="0.5" max="5.0" value="1.2">
+          </div>
+          <div class="form-group">
+            <label for="sensitivity-input">Tilt Sensitivity (Degrees):</label>
+            <input type="number" id="sensitivity-input" step="1" min="5" max="30" value="14">
+          </div>
+          <div class="form-group">
+            <label for="shuffle-input">Shuffle Questions:</label>
+            <select id="shuffle-input">
+              <option value="false">No (In Order)</option>
+              <option value="true">Yes (Randomized)</option>
+            </select>
+          </div>
+
+          <!-- Point System Options -->
+          <div class="form-group">
+            <label for="points-enabled-input">Point System:</label>
+            <select id="points-enabled-input">
+              <option value="true">Enabled</option>
+              <option value="false">Disabled</option>
+            </select>
+          </div>
+          <div class="form-group">
+            <label for="correct-points-input">Points for Correct Answer:</label>
+            <input type="number" id="correct-points-input" step="1" value="10">
+          </div>
+          <div class="form-group">
+            <label for="wrong-points-input">Points for Wrong Answer:</label>
+            <input type="number" id="wrong-points-input" step="1" value="0">
+          </div>
+        </div>
+      </div>
+
+      <!-- Question Editor -->
+      <div class="settings-section">
+        <div style="display: flex; justify-content: space-between; align-items: center;">
+          <h3>Questions List</h3>
+          <button class="btn" style="padding: 6px 14px; font-size: 0.9rem;" id="add-q-btn">+ Add Question</button>
+        </div>
+        
+        <table class="q-table">
+          <thead>
+            <tr>
+              <th style="width: 35%;">Question Details</th>
+              <th style="width: 27%;">Left Option</th>
+              <th style="width: 27%;">Right Option</th>
+              <th style="width: 6%;">Correct</th>
+              <th style="width: 5%;">Action</th>
+            </tr>
+          </thead>
+          <tbody id="questions-table-body">
+            <!-- Questions injected dynamically -->
+          </tbody>
+        </table>
+      </div>
+    </div>
+  </div>
+
+  <script>
+    // --- Initial Default Quiz Data ---
+    let defaultQuestions = [
+      { 
+        q: "Which fruit is shown below?", 
+        qImg: "https://images.unsplash.com/photo-1560806887-1e4cd0b6cbd6?w=200", 
+        left: "Apple", 
+        leftImg: "", 
+        right: "Banana", 
+        rightImg: "", 
+        correct: "left" 
+      },
+      { 
+        q: "Pick the Dog!", 
+        qImg: "", 
+        left: "Dog", 
+        leftImg: "https://images.unsplash.com/photo-1543466835-00a7907e9de1?w=200", 
+        right: "Cat", 
+        rightImg: "https://images.unsplash.com/photo-1514888286974-6c03e2ca1dba?w=200", 
+        correct: "left" 
+      },
+      { q: "Is the sun a star or a planet?", qImg: "", left: "Star", leftImg: "", right: "Planet", rightImg: "", correct: "left" },
+      { q: "What is 7 × 8?", qImg: "", left: "56", leftImg: "", right: "64", rightImg: "", correct: "left" }
+    ];
+
+    // Global settings & dynamic state
+    let activeQuestions = [...defaultQuestions];
+    let questionsPool = [];
+    let currentIdx = 0;
+    let score = 0;
+    let isLocked = false;
+    let tiltState = "center";
+    let holdStartTime = null;
+
+    // Settings Parameters
+    let HOLD_DURATION = 1200; 
+    let TILT_THRESHOLD = 14; 
+    let SHUFFLE_QUESTIONS = false;
+    let CURRENT_THEME = "theme-default";
+
+    // Point System Parameters
+    let POINTS_ENABLED = true;
+    let CORRECT_POINTS = 10;
+    let WRONG_POINTS = 0;
+
+    // Camera State
+    let cameraStarted = false;
+    let camera = null;
+
+    // --- DOM Elements ---
+    const videoElement = document.getElementById('webcam');
+    const questionText = document.getElementById('question-text');
+    const questionImg = document.getElementById('question-img');
+    const textLeft = document.getElementById('text-left');
+    const imgLeft = document.getElementById('img-left');
+    const textRight = document.getElementById('text-right');
+    const imgRight = document.getElementById('img-right');
+    const cardLeft = document.getElementById('card-left');
+    const cardRight = document.getElementById('card-right');
+    const progressLeft = document.getElementById('progress-left');
+    const progressRight = document.getElementById('progress-right');
+    const feedbackEl = document.getElementById('feedback');
+    const scoreEl = document.getElementById('score');
+    const countEl = document.getElementById('question-count');
+
+    // Settings DOM Elements
+    const settingsModal = document.getElementById('settings-modal');
+    const themeSelectInput = document.getElementById('theme-select-input');
+    const holdTimeInput = document.getElementById('hold-time-input');
+    const sensitivityInput = document.getElementById('sensitivity-input');
+    const shuffleInput = document.getElementById('shuffle-input');
+    const pointsEnabledInput = document.getElementById('points-enabled-input');
+    const correctPointsInput = document.getElementById('correct-points-input');
+    const wrongPointsInput = document.getElementById('wrong-points-input');
+    const questionsTableBody = document.getElementById('questions-table-body');
+    const importFileInput = document.getElementById('import-file-input');
+
+    // --- MediaPipe Face Mesh ---
+    const faceMesh = new FaceMesh({
+      locateFile: (file) => `https://cdn.jsdelivr.net/npm/@mediapipe/face_mesh/${file}`
+    });
+
+    faceMesh.setOptions({
+      maxNumFaces: 1,
+      refineLandmarks: false,
+      minDetectionConfidence: 0.5,
+      minTrackingConfidence: 0.5
+    });
+
+    faceMesh.onResults(onResults);
+
+    document.getElementById('start-btn').addEventListener('click', async () => {
+      document.getElementById('start-screen').classList.add('hidden');
+      initGame();
+      
+      if (!cameraStarted) {
+        camera = new Camera(videoElement, {
+          onFrame: async () => {
+            await faceMesh.send({ image: videoElement });
+          },
+          width: 640,
+          height: 480
+        });
+        camera.start();
+        cameraStarted = true;
+      }
+    });
+
+    // --- MediaPipe Processing ---
+    function onResults(results) {
+      if (isLocked || !results.multiFaceLandmarks || results.multiFaceLandmarks.length === 0) {
+        resetHold();
+        return;
+      }
+
+      const landmarks = results.multiFaceLandmarks[0];
+      const leftEye = landmarks[33];
+      const rightEye = landmarks[263];
+
+      const dy = rightEye.y - leftEye.y;
+      const dx = rightEye.x - leftEye.x;
+      let angleDeg = Math.atan2(dy, dx) * (180 / Math.PI);
+      
+      if (angleDeg < -TILT_THRESHOLD) {
+        handleTilt("right");
+      } else if (angleDeg > TILT_THRESHOLD) {
+        handleTilt("left");
+      } else {
+        handleTilt("center");
+      }
+    }
+
+    // --- Tilt Logic ---
+    function handleTilt(direction) {
+      if (direction !== tiltState) {
+        tiltState = direction;
+        holdStartTime = direction !== "center" ? Date.now() : null;
+        updateVisuals(direction, 0);
+        return;
+      }
+
+      if (direction === "center") {
+        resetHold();
+        return;
+      }
+
+      const elapsed = Date.now() - holdStartTime;
+      const progress = Math.min((elapsed / HOLD_DURATION) * 100, 100);
+
+      updateVisuals(direction, progress);
+
+      if (elapsed >= HOLD_DURATION) {
+        submitAnswer(direction);
+      }
+    }
+
+    function resetHold() {
+      tiltState = "center";
+      holdStartTime = null;
+      updateVisuals("center", 0);
+    }
+
+    function updateVisuals(direction, progressPercentage) {
+      cardLeft.classList.toggle('active', direction === 'left');
+      cardRight.classList.toggle('active', direction === 'right');
+
+      progressLeft.style.width = direction === 'left' ? `${progressPercentage}%` : '0%';
+      progressRight.style.width = direction === 'right' ? `${progressPercentage}%` : '0%';
+    }
+
+    // --- Game Engine ---
+    function initGame() {
+      score = 0;
+      currentIdx = 0;
+
+      questionsPool = [...activeQuestions];
+      if (SHUFFLE_QUESTIONS) {
+        questionsPool.sort(() => Math.random() - 0.5);
+      }
+
+      loadQuestion();
+    }
+
+    function loadQuestion() {
+      isLocked = false;
+      resetHold();
+
+      if (questionsPool.length === 0) {
+        questionText.textContent = "No questions loaded. Please add questions in Teacher Settings.";
+        questionImg.classList.add('hidden');
+        textLeft.textContent = "";
+        imgLeft.classList.add('hidden');
+        textRight.textContent = "";
+        imgRight.classList.add('hidden');
+        return;
+      }
+
+      const q = questionsPool[currentIdx];
+
+      // Question Rendering
+      questionText.textContent = q.q || "";
+      if (q.qImg) {
+        questionImg.src = q.qImg;
+        questionImg.classList.remove('hidden');
+      } else {
+        questionImg.classList.add('hidden');
+      }
+
+      // Left Option Rendering
+      textLeft.textContent = q.left || "";
+      if (q.leftImg) {
+        imgLeft.src = q.leftImg;
+        imgLeft.classList.remove('hidden');
+      } else {
+        imgLeft.classList.add('hidden');
+      }
+
+      // Right Option Rendering
+      textRight.textContent = q.right || "";
+      if (q.rightImg) {
+        imgRight.src = q.rightImg;
+        imgRight.classList.remove('hidden');
+      } else {
+        imgRight.classList.add('hidden');
+      }
+
+      // Score Display Toggle
+      if (POINTS_ENABLED) {
+        scoreEl.textContent = `⭐ Score: ${score}`;
+        scoreEl.classList.remove('hidden');
+      } else {
+        scoreEl.classList.add('hidden');
+      }
+
+      countEl.textContent = `Question ${currentIdx + 1}/${questionsPool.length}`;
+    }
+
+    function submitAnswer(chosenDirection) {
+      isLocked = true;
+      const currentQ = questionsPool[currentIdx];
+      const isCorrect = chosenDirection === currentQ.correct;
+
+      if (isCorrect) {
+        score += CORRECT_POINTS;
+        const msg = POINTS_ENABLED && CORRECT_POINTS !== 0 
+          ? `CORRECT! 🎉 (+${CORRECT_POINTS})` 
+          : "CORRECT! 🎉";
+        showFeedback(msg, "correct");
+      } else {
+        score += WRONG_POINTS;
+        let pointsText = "";
+        if (POINTS_ENABLED && WRONG_POINTS !== 0) {
+          pointsText = WRONG_POINTS > 0 ? ` (+${WRONG_POINTS})` : ` (${WRONG_POINTS})`;
+        }
+        showFeedback(`WRONG! ❌${pointsText}`, "wrong");
+      }
+
+      setTimeout(() => {
+        currentIdx++;
+        if (currentIdx < questionsPool.length) {
+          loadQuestion();
+        } else {
+          endGame();
+        }
+      }, 1500);
+    }
+
+    function showFeedback(text, type) {
+      feedbackEl.textContent = text;
+      feedbackEl.className = `feedback show ${type}`;
+      setTimeout(() => {
+        feedbackEl.className = 'feedback';
+      }, 1200);
+    }
+
+    function endGame() {
+      document.getElementById('end-screen').classList.remove('hidden');
+      if (POINTS_ENABLED) {
+        document.getElementById('final-score').textContent = 
+          `You scored ${score} points!`;
+      } else {
+        document.getElementById('final-score').textContent = `Great job finishing the game!`;
+      }
+    }
+
+    function restartGame() {
+      document.getElementById('end-screen').classList.add('hidden');
+      initGame();
+    }
+
+    // --- Theme Switcher Logic ---
+    function applyTheme(themeClass) {
+      CURRENT_THEME = themeClass;
+      document.body.className = themeClass;
+      themeSelectInput.value = themeClass;
+    }
+
+    // --- Teacher Settings Panel Handlers ---
+    function openSettings() {
+      renderTable();
+      themeSelectInput.value = CURRENT_THEME;
+      settingsModal.classList.remove('hidden');
+    }
+
+    function readTableFormValues() {
+      const rows = questionsTableBody.querySelectorAll('tr');
+      const updatedQs = [];
+      
+      rows.forEach(row => {
+        const qVal = row.querySelector('.input-q').value.trim();
+        const qImgVal = row.querySelector('.input-qimg-data').value;
+        const lVal = row.querySelector('.input-l').value.trim();
+        const lImgVal = row.querySelector('.input-limg-data').value;
+        const rVal = row.querySelector('.input-r').value.trim();
+        const rImgVal = row.querySelector('.input-rimg-data').value;
+        const cVal = row.querySelector('.select-c').value;
+
+        if (qVal || qImgVal) {
+          updatedQs.push({ 
+            q: qVal, 
+            qImg: qImgVal, 
+            left: lVal, 
+            leftImg: lImgVal, 
+            right: rVal, 
+            rightImg: rImgVal, 
+            correct: cVal 
+          });
+        }
+      });
+      return updatedQs;
+    }
+
+    function closeSettings() {
+      // Save Theme
+      applyTheme(themeSelectInput.value);
+
+      HOLD_DURATION = parseFloat(holdTimeInput.value) * 1000;
+      TILT_THRESHOLD = parseInt(sensitivityInput.value, 10);
+      SHUFFLE_QUESTIONS = shuffleInput.value === "true";
+
+      // Save Points Settings
+      POINTS_ENABLED = pointsEnabledInput.value === "true";
+      CORRECT_POINTS = parseInt(correctPointsInput.value, 10) || 0;
+      WRONG_POINTS = parseInt(wrongPointsInput.value, 10) || 0;
+
+      const updatedQs = readTableFormValues();
+      if (updatedQs.length > 0) {
+        activeQuestions = updatedQs;
+      }
+
+      settingsModal.classList.add('hidden');
+
+      if (cameraStarted) {
+        restartGame();
+      }
+    }
+
+    function renderTable() {
+      questionsTableBody.innerHTML = '';
+      activeQuestions.forEach((q, idx) => {
+        const tr = document.createElement('tr');
+        tr.innerHTML = `
+          <td>
+            <label>Text:</label>
+            <input type="text" class="input-q" value="${q.q || ''}" placeholder="Question text">
+            <label>Upload Image:</label>
+            <input type="file" accept="image/*" onchange="handleFileUpload(event, ${idx}, 'qImg')">
+            <input type="hidden" class="input-qimg-data" value="${q.qImg || ''}">
+            ${q.qImg ? `<img src="${q.qImg}" class="img-preview" />` : ''}
+          </td>
+          <td>
+            <label>Text:</label>
+            <input type="text" class="input-l" value="${q.left || ''}" placeholder="Left label">
+            <label>Upload Image:</label>
+            <input type="file" accept="image/*" onchange="handleFileUpload(event, ${idx}, 'leftImg')">
+            <input type="hidden" class="input-limg-data" value="${q.leftImg || ''}">
+            ${q.leftImg ? `<img src="${q.leftImg}" class="img-preview" />` : ''}
+          </td>
+          <td>
+            <label>Text:</label>
+            <input type="text" class="input-r" value="${q.right || ''}" placeholder="Right label">
+            <label>Upload Image:</label>
+            <input type="file" accept="image/*" onchange="handleFileUpload(event, ${idx}, 'rightImg')">
+            <input type="hidden" class="input-rimg-data" value="${q.rightImg || ''}">
+            ${q.rightImg ? `<img src="${q.rightImg}" class="img-preview" />` : ''}
+          </td>
+          <td>
+            <select class="select-c">
+              <option value="left" ${q.correct === 'left' ? 'selected' : ''}>Left</option>
+              <option value="right" ${q.correct === 'right' ? 'selected' : ''}>Right</option>
+            </select>
+          </td>
+          <td><button class="btn btn-danger" onclick="removeQuestion(${idx})">✕</button></td>
+        `;
+        questionsTableBody.appendChild(tr);
+      });
+    }
+
+    function handleFileUpload(event, index, key) {
+      const file = event.target.files[0];
+      if (file) {
+        const reader = new FileReader();
+        reader.onload = function(e) {
+          activeQuestions[index][key] = e.target.result;
+          renderTable();
+        };
+        reader.readAsDataURL(file);
+      }
+    }
+
+    function addQuestionRow() {
+      activeQuestions = readTableFormValues();
+      activeQuestions.push({ q: "New Question", qImg: "", left: "Option A", leftImg: "", right: "Option B", rightImg: "", correct: "left" });
+      renderTable();
+    }
+
+    function removeQuestion(idx) {
+      activeQuestions = readTableFormValues();
+      activeQuestions.splice(idx, 1);
+      renderTable();
+    }
+
+    // --- Export / Import Handlers ---
+    function exportGameFile() {
+      const currentQs = readTableFormValues();
+      if (currentQs.length > 0) activeQuestions = currentQs;
+
+      const exportData = {
+        settings: {
+          theme: themeSelectInput.value,
+          holdDurationSec: parseFloat(holdTimeInput.value),
+          tiltThresholdDeg: parseInt(sensitivityInput.value, 10),
+          shuffleQuestions: shuffleInput.value === "true",
+          pointsEnabled: pointsEnabledInput.value === "true",
+          correctPoints: parseInt(correctPointsInput.value, 10) || 0,
+          wrongPoints: parseInt(wrongPointsInput.value, 10) || 0
+        },
+        questions: activeQuestions
+      };
+
+      const jsonString = JSON.stringify(exportData, null, 2);
+      const blob = new Blob([jsonString], { type: "application/json" });
+      const url = URL.createObjectURL(blob);
+      
+      const link = document.createElement("a");
+      link.href = url;
+      link.download = `head_tilt_game_${Date.now()}.json`;
+      document.body.appendChild(link);
+      link.click();
+      document.body.removeChild(link);
+      URL.revokeObjectURL(url);
+    }
+
+    function importGameFile(event) {
+      const file = event.target.files[0];
+      if (!file) return;
+
+      const reader = new FileReader();
+      reader.onload = function(e) {
+        try {
+          const importedData = JSON.parse(e.target.result);
+
+          if (importedData.settings) {
+            if (importedData.settings.theme) {
+              applyTheme(importedData.settings.theme);
+            }
+            if (importedData.settings.holdDurationSec !== undefined) holdTimeInput.value = importedData.settings.holdDurationSec;
+            if (importedData.settings.tiltThresholdDeg !== undefined) sensitivityInput.value = importedData.settings.tiltThresholdDeg;
+            if (importedData.settings.shuffleQuestions !== undefined) {
+              shuffleInput.value = importedData.settings.shuffleQuestions ? "true" : "false";
+            }
+            if (importedData.settings.pointsEnabled !== undefined) {
+              pointsEnabledInput.value = importedData.settings.pointsEnabled ? "true" : "false";
+            }
+            if (importedData.settings.correctPoints !== undefined) correctPointsInput.value = importedData.settings.correctPoints;
+            if (importedData.settings.wrongPoints !== undefined) wrongPointsInput.value = importedData.settings.wrongPoints;
+          }
+
+          if (Array.isArray(importedData.questions) && importedData.questions.length > 0) {
+            activeQuestions = importedData.questions;
+            renderTable();
+            alert("Quiz successfully imported! Click 'Save & Close' to start playing.");
+          } else {
+            alert("Warning: Imported file contains no questions.");
+          }
+        } catch (err) {
+          alert("Failed to load file. Please select a valid Game (.json) file.");
+        }
+      };
+      reader.readAsText(file);
+    }
+
+    document.getElementById('open-settings-start').addEventListener('click', openSettings);
+    document.getElementById('open-settings-game').addEventListener('click', openSettings);
+    document.getElementById('open-settings-end').addEventListener('click', openSettings);
+    document.getElementById('close-settings').addEventListener('click', closeSettings);
+    document.getElementById('add-q-btn').addEventListener('click', addQuestionRow);
+    
+    document.getElementById('export-btn').addEventListener('click', exportGameFile);
+    document.getElementById('import-btn-trigger').addEventListener('click', () => importFileInput.click());
+    importFileInput.addEventListener('change', importGameFile);
+  </script>
+</body>
+</html>
